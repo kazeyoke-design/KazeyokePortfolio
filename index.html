@@ -16,7 +16,7 @@
   <link rel="icon" href="/favicon.ico" sizes="any">
     <!-- JavaScriptファイルの読み込み -->
   <script src="/js/main.js"></script>
-  <script src="/js/works.js"></script>
+  <!-- 作品データは管理画面（CMS）で編集し、data/works.json から読み込む -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100..900&display=swap" rel="stylesheet">
@@ -278,6 +278,19 @@
           </a>
         </div>
       </div>
+    </section>
+
+    <!-- Availability Section（依頼空き ○△×）
+         data/site.json の availability に月ごとの状態が入っているときだけ表示される。
+         空のときは hidden のまま（管理画面で入力すると出る）。 -->
+    <section id="availability" class="availability-section" hidden>
+      <h2 class="section-title">依頼受付状況</h2>
+      <div class="availability-grid" id="availability-grid"></div>
+      <ul class="availability-legend">
+        <li><span class="availability-legend-symbol is-open">○</span>受付中</li>
+        <li><span class="availability-legend-symbol is-ask">△</span>要相談</li>
+        <li><span class="availability-legend-symbol is-closed">×</span>受付停止</li>
+      </ul>
     </section>
 
     <!-- Contact Section -->

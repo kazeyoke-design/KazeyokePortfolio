@@ -67,6 +67,91 @@ function initFooter() {
 
 
 
+/* ==================================================
+   2. CMSデータ（data/works.json / data/site.json）の読み込み
+   --------------------------------------------------
+   作品は管理画面（Decap CMS）で編集し、data/works.json に保存される。
+   管理画面でドラッグして並べ替えた順番（配列の順序）が
+   そのままサイトの表示順になる。数字での並び替えはしない。
+   「公開する」がオフ（published: false）の作品は表示しない。
+   ================================================== */
+
+let worksData = [];
+
+// works.json の1件を、既存の描画処理が期待する形に変換する。
+// 動画作品は image に動画パス、thumbnail に静止画を入れる
+// （移行前の js/works.js の書き方に合わせるため）。
+function toSiteWork(item) {
+  if (item.video) {
+    return {
+      ...item,
+      type: "video",
+      image: item.video,
+      thumbnail: item.thumbnail || item.image,
+    };
+  }
+  return { ...item, type: "image" };
+}
+
+async function loadWorksData() {
+  const res = await fetch("/data/works.json", { cache: "no-cache" });
+  if (!res.ok) {
+    throw new Error(`works.json の読み込みに失敗しました: ${res.status}`);
+  }
+  const data = await res.json();
+  const items = Array.isArray(data.works) ? data.works : [];
+  worksData = items
+    .filter((item) => item.published !== false)
+    .map(toSiteWork);
+  return worksData;
+}
+
+async function loadSiteData() {
+  const res = await fetch("/data/site.json", { cache: "no-cache" });
+  if (!res.ok) {
+    throw new Error(`site.json の読み込みに失敗しました: ${res.status}`);
+  }
+  return res.json();
+}
+
+/* 依頼空き（○△×）の表示。
+   site.json の availability が空のときはセクション自体を表示しない。 */
+function renderAvailability(siteData) {
+  const section = document.getElementById('availability');
+  const grid = document.getElementById('availability-grid');
+  if (!section || !grid) return;
+
+  const entries = Array.isArray(siteData?.availability)
+    ? siteData.availability.filter((e) => e && e.month && e.status)
+    : [];
+  if (entries.length === 0) return;
+
+  const labels = { '○': '受付中', '△': '要相談', '×': '受付停止' };
+  const classes = { '○': 'is-open', '△': 'is-ask', '×': 'is-closed' };
+
+  grid.innerHTML = entries.map((entry) => {
+    const monthNumber = Number(String(entry.month).split('-')[1]);
+    const monthLabel = monthNumber ? `${monthNumber}月` : entry.month;
+    const statusLabel = labels[entry.status] || '';
+    const note = entry.note
+      ? `<div class="availability-note">${entry.note}</div>`
+      : '';
+    return `
+      <div class="availability-card ${classes[entry.status] || ''}">
+        <div class="availability-month">${monthLabel}</div>
+        <div class="availability-symbol" aria-hidden="true">${entry.status}</div>
+        <div class="availability-label">${statusLabel}</div>
+        ${note}
+      </div>
+    `;
+  }).join('');
+
+  section.hidden = false;
+}
+
+
+
+
 /* ========================================
    About：好きなもののツールチップ
 ======================================== */
@@ -269,8 +354,23 @@ function closeModal() {
   window.scrollTo(0, modalScrollPosition);
 }
 
-/* 初期化処理 */
-document.addEventListener('DOMContentLoaded', () => {
+/* 初期化処理（CMSデータ読み込み後に描画する） */
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    await loadWorksData();
+  } catch (error) {
+    console.error(error);
+  }
+
+  // 依頼空きはトップページにだけある。読み込み失敗時は表示しない。
+  if (document.getElementById('availability')) {
+    try {
+      renderAvailability(await loadSiteData());
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   renderTopWorks();
 
   if (document.getElementById('gallery-grid')) {

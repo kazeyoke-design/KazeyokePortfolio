@@ -1,0 +1,192 @@
+# ============================================================
+# NENAGI 管理画面（Decap CMS）の設定
+# 作業用コピーで実装済み。本番反映はプレビュー確認と本人の承認後。
+#
+# 並び替えについて（2026-12-13 本人決定）:
+#   数字を手入力する方式は採用しません。
+#   作品リストをドラッグで並べ替え、その順番（配列の順序）が
+#   そのままサイトの表示順になります。「並び順の数字」欄はありません。
+# ============================================================
+
+# 管理画面の表示言語
+locale: ja
+
+site_url: https://nenagi.com
+display_url: https://nenagi.com
+
+# 下書き保存 → プレビュー確認 → 公開ボタン、の承認制にする設定
+publish_mode: editorial_workflow
+
+backend:
+  name: github
+  repo: kazeyoke-design/KazeyokePortfolio
+  # プレビュー確認用ブランチ。本番反映時に branch: main と
+  # base_url: https://nenagi.com に戻すこと。
+  branch: cms-preview
+  # ログインの受け付け場所（Cloudflare Pages Functions 側で用意する）
+  base_url: https://cms-preview.kazeyokeportfolio.pages.dev
+  auth_endpoint: api/auth
+
+# ローカル（自分のパソコン）で試すときだけ、次の行の # を外す。
+# 本番ではコメントのままにすること。
+# local_backend: true
+
+# 画像の置き場所（今のサイトと同じフォルダ）
+media_folder: images/works
+public_folder: /images/works
+
+collections:
+  # ----------------------------------------------------------
+  # 第1段階: 作品管理
+  # 作品は data/works.json の中に1つのリストとして入っています。
+  # リストの順番＝サイトの表示順です。ドラッグで並べ替えます。
+  # ----------------------------------------------------------
+  - name: works
+    label: 作品管理
+    files:
+      - name: works_file
+        label: 作品一覧（ドラッグで並べ替え）
+        file: data/works.json
+        fields:
+          - label: 作品リスト
+            name: works
+            widget: list
+            label_singular: 作品
+            # 折りたたんだ状態で見分けるための表示（文字だけ。画像は出ません）
+            summary: "{{fields.category}}｜{{fields.title}}"
+            collapsed: true
+            minimize_collapsed: false
+            # ドラッグ並べ替えを有効にする（既定でも有効だが明記する）
+            allow_reorder: true
+            fields:
+              - label: 管理番号（既存の作品は変更しない／新規は一番大きい番号＋1）
+                name: id
+                widget: number
+                value_type: int
+                min: 1
+                hint: サイト内部で作品を見分けるための番号です。表示順とは関係ありません。
+              - label: 公開する
+                name: published
+                widget: boolean
+                default: true
+                hint: オフにすると下書き扱いになり、サイトに表示されません。
+              - label: カテゴリー
+                name: category
+                widget: select
+                options:
+                  - { label: Illustration（イラスト）, value: illustration }
+                  - { label: Design（デザイン）, value: design }
+                  - { label: Live2D, value: live2d }
+              - label: タイトル
+                name: title
+                widget: string
+              - label: 説明文
+                name: desc
+                widget: text
+                required: false
+              - label: メイン画像
+                name: image
+                widget: image
+                hint: 動画の作品では、一覧に出す静止画（ポスター画像）を入れてください。
+              - label: 動画ファイル（Live2Dの動画作品のみ）
+                name: video
+                widget: file
+                required: false
+                media_folder: images/videos
+                public_folder: /images/videos
+                hint: MP4を入れた作品は、詳細表示で動画が再生されます。画像だけの作品では空欄のままにしてください。
+              - label: サムネイル画像（空欄ならメイン画像を使う）
+                name: thumbnail
+                widget: image
+                required: false
+              - label: 制作年月
+                name: createdAt
+                widget: string
+                required: false
+                hint: 例「2026-11」「2025」「2022-2024」。今の表記のまま自由に入力できます。
+              - label: 使用ソフト
+                name: software
+                widget: string
+                required: false
+                hint: 例 CLIP STUDIO PAINT。今はサイトに表示されません（将来用）。
+              - label: 制作担当範囲
+                name: role
+                widget: string
+                required: false
+                hint: 例 デザインから仕上げまで。今はサイトに表示されません（将来用）。
+              - label: タグ
+                name: tags
+                widget: list
+                required: false
+                field: { label: タグ, name: tag, widget: string }
+                hint: 今はサイトに表示されません（将来用）。
+              - label: 用途（Designのみ）
+                name: designUsage
+                widget: string
+                required: false
+                hint: 例 ロゴ、バナー。今はサイトに表示されません（将来用）。
+              - label: モデル形式メモ（Live2Dのみ）
+                name: live2dNote
+                widget: string
+                required: false
+                hint: 今はサイトに表示されません（将来用）。
+
+  # ----------------------------------------------------------
+  # 第2段階: サイト情報（依頼空き ○△× を含む）
+  # ----------------------------------------------------------
+  - name: site
+    label: サイト情報
+    files:
+      - name: site_file
+        label: サイト情報（依頼空き・リンク）
+        file: data/site.json
+        fields:
+          # お知らせ欄は本人の決定で後回し（必須範囲外）。
+          # 将来追加する場合はここに announcement フィールドを足す。
+          - label: プロフィール文
+            name: profile
+            widget: text
+            required: false
+            hint: まだ今のサイトから移していません（第2段階で移行予定）。
+          - label: 依頼空き（月ごと ○△×）
+            name: availability
+            widget: list
+            label_singular: 月
+            summary: "{{fields.month}}　{{fields.status}}"
+            collapsed: true
+            minimize_collapsed: false
+            allow_reorder: true
+            hint: 向こう6か月分程度を入れる想定です（何か月先まで出すかは未決定）。
+            fields:
+              - label: 月
+                name: month
+                widget: string
+                pattern: ['^\d{4}-(0[1-9]|1[0-2])$', '「2027-01」の形で入力してください']
+                hint: 例 2027-01
+              - label: 状態
+                name: status
+                widget: select
+                options:
+                  - { label: ○ 受付中, value: ○ }
+                  - { label: △ 要相談（意味は仮案・要確認）, value: △ }
+                  - { label: × 受付停止, value: × }
+              - label: 補足メモ（任意）
+                name: note
+                widget: string
+                required: false
+                hint: 例 納期は要相談、など。空欄でも大丈夫です。
+          - label: SNS・依頼先リンク
+            name: links
+            widget: list
+            label_singular: リンク
+            summary: "{{fields.label}}"
+            collapsed: true
+            minimize_collapsed: false
+            allow_reorder: true
+            fields:
+              - label: 表示名
+                name: label
+                widget: string
+              - label: URL
+                name: url
+                widget: string
